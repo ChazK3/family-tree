@@ -1,6 +1,6 @@
 /* Family Tree service worker: keeps the app working offline.
    It caches only the app's own files. Your tree and photos live in the browser's storage, not here. */
-const CACHE = 'family-tree-v1.0.0';
+const CACHE = 'family-tree-v1.0.1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

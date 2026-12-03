@@ -797,6 +797,29 @@ async function makeZip(files, onProgress) {
   e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...cd, e.buffer], {type: 'application/zip'});
 }
+/* Read a picked file once, start to end, into memory. Files picked from a cloud app on a phone
+   (Proton Drive, Google Drive, Dropbox) often can't be read at random places, which a .zip needs,
+   and can stall while the app downloads them. This shows progress and gives up with a clear message. */
+const READ_FAIL = 'This device couldn’t read the file from your cloud app. In the cloud app (for example Proton Drive), download the backup to this device first, then choose it again from Downloads.';
+async function readWhole(file, label) {
+  const total = file.size || 0; let got = 0, last = Date.now(), shown = 0, stalled = false;
+  busy(label + '…', total ? 0 : null); await tick();
+  let reader;
+  try { reader = file.stream().getReader(); } catch (e) { throw new Error(READ_FAIL); }
+  const parts = [];
+  const watch = setInterval(() => { if (Date.now() - last > 45000) { stalled = true; reader.cancel().catch(() => {}); } }, 3000);
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      parts.push(value); got += value.byteLength; last = Date.now();
+      if (last - shown > 200) { shown = last; busy(`${label}… ${mb(got)}${total ? ' of ' + mb(total) : ''}`, total ? Math.min(got / total, 1) : null); }
+    }
+  } catch (e) { throw new Error(READ_FAIL); }
+  finally { clearInterval(watch); }
+  if (stalled || !got) throw new Error(READ_FAIL);
+  return new Blob(parts, {type: 'application/zip'});
+}
 async function readZip(file) {
   const size = file.size; const tailLen = Math.min(size, 65557);
   const tail = new DataView(await file.slice(size - tailLen).arrayBuffer());
@@ -1194,8 +1217,9 @@ function linkPhoto(photoId, pid) {
   if (!S.links.profile[pid]) S.links.profile[pid] = photoId;
 }
 async function importZipPhotos(file) {
-  busy('Opening ' + file.name + '…'); await tick();
   try {
+    file = await readWhole(file, 'Reading ' + file.name);
+    busy('Opening zip…'); await tick();
     const entries = await readZip(file);
     if (entries.some(e => e.name === 'tree.ged') && entries.some(e => e.name === 'links.json')) {
       busy(false);
@@ -1237,8 +1261,7 @@ async function shareBackup() {
 }
 async function restoreBackup(file, entries) {
   try {
-    busy('Opening backup…'); await tick();
-    entries = entries || await readZip(file);
+    if (!entries) { file = await readWhole(file, 'Reading backup'); busy('Opening backup…'); await tick(); entries = await readZip(file); }
     const gedE = entries.find(e => e.name === 'tree.ged'), metaE = entries.find(e => e.name === 'links.json');
     if (!gedE) { busy(false); alert('That zip isn’t a Family Tree backup (no tree.ged inside). To add a zip of photos, use Add a .zip on the Photos tab.'); return; }
     if (S.tree && !confirm('Opening this backup replaces the tree and photos on this device. Continue?')) { busy(false); return; }
@@ -1335,6 +1358,9 @@ document.addEventListener('drop', e => {
   if (ged) importGed(ged); else if (zip) importZipPhotos(zip); else addPhotos(filesToItems(fs));
 });
 
+window.addEventListener('unhandledrejection', e => { busy(false); alert('Something went wrong: ' + ((e.reason && e.reason.message) || e.reason)); });
+window.addEventListener('error', e => { if (e.message) { busy(false); alert('Something went wrong: ' + e.message); } });
+
 /* ---------------- Router ---------------- */
 let renderSeq = 0;
 async function render() {
@@ -1359,7 +1385,12 @@ window.addEventListener('hashchange', () => { closePhoto(); render(); });
   catch (e) { $('#app').innerHTML = `<div class="card"><h1>Storage isn’t available</h1><p>This browser blocked storage (a private window can do this). Open the app in a normal window. ${esc(e.message || '')}</p></div>`; return; }
   render();
   const okSW = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-  if (okSW) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (okSW) {
+    // When a newer version of the app arrives, load it, unless the app is busy with something.
+    const hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !$('#busy')) location.reload(); });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();
 </script>
 </body>
