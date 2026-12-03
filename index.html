@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family Tree</title>
+<meta name="description" content="A private family tree viewer for GEDCOM files and photos. Your data stays on your device.">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Family Tree">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{
+  --bg:#f6f4ef;--surface:#ffffff;--surface2:#efece4;--text:#1f2420;--muted:#5d655f;
+  --border:#dcd7cb;--accent:#2f6b4f;--accent-text:#ffffff;--accent-soft:#e1efe7;
+  --male:#3d6ea8;--female:#a8456b;--danger:#a33a2a;--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141714;--surface:#1d211e;--surface2:#262b27;--text:#e8ebe7;--muted:#a3aba4;
+    --border:#343a35;--accent:#6fbf94;--accent-text:#0d1a12;--accent-soft:#1f3328;
+    --male:#7fa8dc;--female:#e08aab;--danger:#e8846f;--shadow:none;color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:1.4em}h3{font-size:1rem}
+small,.muted{color:var(--muted)}
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--text);flex:1;min-width:0}
+.brand img{width:28px;height:28px;border-radius:7px}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--surface);border-top:1px solid var(--border);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;text-decoration:none;color:var(--muted);font-size:.75rem}
+nav.tabs a svg{width:24px;height:24px}
+nav.tabs a.on{color:var(--accent);font-weight:600}
+@media (min-width:760px){
+  body{padding-bottom:24px}
+  nav.tabs{position:static;border:0;padding:0;background:none;gap:4px}
+  nav.tabs a{flex-direction:row;gap:6px;font-size:.95rem;padding:8px 12px;border-radius:999px}
+  nav.tabs a svg{width:20px;height:20px}
+  nav.tabs a.on{background:var(--accent-soft)}
+}
+main{max-width:1040px;margin:0 auto;padding:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.card+.card{margin-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);cursor:pointer;text-decoration:none;color:var(--text);font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--danger)}
+.btn.small{min-height:36px;padding:4px 12px;font-size:.9rem}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.search{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:1rem}
+.search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.count{margin:10px 2px;color:var(--muted);font-size:.9rem}
+.letter{position:sticky;top:57px;background:var(--bg);padding:6px 4px 4px;font-weight:700;color:var(--accent);z-index:5}
+@media (min-width:760px){.letter{top:61px}}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-decoration:none;color:var(--text);min-height:56px}
+.row:hover{background:var(--surface2)}
+.row .nm{min-width:0;flex:1}
+.row .nm b{font-weight:650}
+.row .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:600;color:var(--muted);font-size:.9rem;border:2px solid transparent}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.M{border-color:var(--male)}.av.F{border-color:var(--female)}
+.av.big{width:112px;height:112px;font-size:2rem}
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hero h1{margin:0}
+.badge{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted);vertical-align:middle;margin-left:6px;font-weight:500}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+.events{list-style:none;margin:0;padding:0}
+.events li{padding:10px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:110px 1fr;gap:4px 12px}
+.events li:first-child{border-top:0}
+.events .lbl{font-weight:600}
+.events .det small{display:block}
+.people-links{display:flex;flex-direction:column;gap:6px}
+.fam{border-top:1px solid var(--border);padding-top:10px;margin-top:10px}
+.fam:first-child{border-top:0;margin-top:0;padding-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--surface2);font-size:.9rem}
+.chip button{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:50%;color:var(--muted)}
+.chip button:hover{background:var(--border)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--surface2);border:1px solid var(--border);cursor:pointer;padding:0;display:block;width:100%}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 4px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .noprev{display:flex;align-items:center;justify-content:center;height:100%;font-size:.8rem;color:var(--muted);padding:8px;text-align:center}
+.thumb .flag{position:absolute;top:6px;right:6px;background:var(--danger);color:#fff;font-size:.65rem;padding:1px 6px;border-radius:999px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:4px 0 12px}
+.seg a{padding:8px 14px;text-decoration:none;color:var(--text);font-size:.92rem}
+.seg a.on{background:var(--accent);color:var(--accent-text)}
+/* pedigree */
+.pedwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.ped{display:grid;grid-template-columns:repeat(4,minmax(138px,1fr));grid-auto-rows:minmax(54px,auto);gap:6px 20px;min-width:612px}
+.gh{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:0 2px}
+.pbox{align-self:center;display:flex;gap:8px;align-items:center;padding:7px 8px;border:1px solid var(--border);border-left:4px solid var(--muted);
+  border-radius:10px;background:var(--surface);text-align:left;position:relative;cursor:pointer;width:100%;min-height:52px}
+.pbox:hover{background:var(--surface2)}
+.pbox.M{border-left-color:var(--male)}.pbox.F{border-left-color:var(--female)}
+.pbox.focus{border-width:2px;border-left-width:5px;box-shadow:var(--shadow)}
+.pbox.empty{cursor:default;color:var(--muted);border-style:dashed;font-size:.85rem;justify-content:center}
+.pbox .av{width:34px;height:34px;font-size:.75rem;border:0}
+.pbox .t{min-width:0;font-size:.86rem;line-height:1.25}
+.pbox .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pbox .t small{font-size:.78rem}
+.g1 .pbox::before,.pbox.g1::before,.pbox.g2::before,.pbox.g3::before{content:"";position:absolute;left:-21px;top:50%;width:20px;border-top:1px solid var(--border)}
+.ped.narrow{grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;gap:6px 14px}
+.ped.narrow .pbox{padding:6px 7px;min-height:48px}
+.ped.narrow .pbox .av{display:none}
+.ped.narrow .pbox::before{left:-15px;width:14px}
+.ped.narrow .pbox .t{font-size:.82rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.desc ul{list-style:none;margin:0;padding-left:18px;border-left:1px solid var(--border)}
+.desc>ul{padding-left:0;border:0}
+.desc li{margin:6px 0}
+.desc .sp{font-size:.88rem;color:var(--muted);margin:4px 0 4px 4px}
+.desc a{text-decoration:none}
+.empty-state{text-align:center;padding:24px 8px}
+.empty-state img{width:72px;height:72px;border-radius:18px}
+.steps{text-align:left;max-width:520px;margin:16px auto;padding-left:1.2em}
+.steps li{margin:6px 0}
+.prog{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:12px}
+.prog div{height:100%;background:var(--accent);width:0;transition:width .2s}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px}
+#busy .card{width:min(420px,100%)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:90;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (min-width:760px){#toast{bottom:24px}}
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.92);display:flex;flex-direction:column}
+.lb .imgarea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;position:relative}
+.lb .imgarea img{max-width:100%;max-height:100%;object-fit:contain}
+.lb .close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:1.4rem;cursor:pointer}
+.lb .panel{background:var(--surface);color:var(--text);max-height:48vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
+@media (min-width:900px){.lb{flex-direction:row}.lb .panel{width:380px;max-height:none;border-radius:0}}
+.results{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.results button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;min-height:44px}
+.results button:hover{background:var(--surface2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.92rem}
+details summary{cursor:pointer;font-weight:600;padding:4px 0}
+.note{white-space:pre-wrap}
+.hidden{display:none!important}
+@media (pointer:coarse){.hide-mobile{display:none}}
+@media print{nav.tabs,.top,.btns{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/people"><img src="icon-192.png" alt=""><span id="brandName">Family Tree</span></a>
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <a href="#/people" data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.5c2.6 0 4.4 1.6 5 4.5"/></svg>People</a>
+    <a href="#/tree" data-tab="tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1.2"/><rect x="2.5" y="16.5" width="6" height="5" rx="1.2"/><rect x="15.5" y="16.5" width="6" height="5" rx="1.2"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg>Tree</a>
+    <a href="#/photos" data-tab="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Photos</a>
+    <a href="#/data" data-tab="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 9.5a4 4 0 01-1 8.5"/><path d="M12 12v8M9 17l3 3 3-3"/></svg>Data</a>
+  </nav>
+</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<input type="file" id="inGed" hidden>
+<input type="file" id="inPhotos" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.heic,.tif,.tiff,.bmp" multiple hidden>
+<input type="file" id="inFolder" webkitdirectory multiple hidden>
+<input type="file" id="inZip" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+<input type="file" id="inBackup" hidden>
+<input type="file" id="inPersonPhotos" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.heic" multiple hidden>
+
+<script type="text/plain" id="sampleGed">
+0 HEAD
+1 SOUR Sample
+2 NAME Made-up sample tree (all people are fictional)
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Emma Rose /Calder/
+2 GIVN Emma Rose
+2 SURN Calder
+1 SEX F
+1 BIRT
+2 DATE 14 MAY 1992
+2 PLAC Portland, Oregon, USA
+1 OCCU Teacher
+1 FAMC @F1@
+1 FAMS @F8@
+0 @I2@ INDI
+1 NAME Lucas Daniel /Calder/
+1 SEX M
+1 BIRT
+2 DATE 2 FEB 1995
+2 PLAC Portland, Oregon, USA
+1 FAMC @F1@
+0 @I3@ INDI
+1 NAME Daniel James /Calder/
+1 SEX M
+1 BIRT
+2 DATE 9 SEP 1960
+2 PLAC Seattle, Washington, USA
+1 OCCU Civil engineer
+1 RESI
+2 DATE 1990
+2 PLAC Portland, Oregon, USA
+1 FAMC @F2@
+1 FAMS @F1@
+0 @I4@ INDI
+1 NAME Laura Anne /Whitfield/
+1 SEX F
+1 BIRT
+2 DATE ABT 1963
+2 PLAC Spokane, Washington, USA
+1 FAMC @F3@
+1 FAMS @F1@
+0 @I5@ INDI
+1 NAME Robert /Calder/
+1 SEX M
+1 BIRT
+2 DATE 3 MAR 1931
+2 PLAC Glasgow, Lanarkshire, Scotland
+2 SOUR @S2@
+1 IMMI
+2 DATE 1952
+2 PLAC Seattle, Washington, USA
+1 OCCU Machinist
+1 DEAT
+2 DATE 21 NOV 2008
+2 PLAC Seattle, Washington, USA
+1 BURI
+2 DATE NOV 2008
+2 PLAC Evergreen Washelli Cemetery, Seattle, Washington, USA
+1 OBJE
+2 FILE robert_calder_1955.jpg
+2 FORM jpg
+2 TITL Robert Calder 1955
+1 NOTE Robert came to the United States in 1952 on a ship from Greenock.
+2 CONT He worked at the Boeing plant for over thirty years and loved
+2 CONC  fishing on Lake Washington.
+1 FAMC @F4@
+1 FAMS @F2@
+0 @I6@ INDI
+1 NAME Margaret Ellen /Doyle/
+1 SEX F
+1 BIRT
+2 DATE 17 JUL 1934
+2 PLAC Cork, County Cork, Ireland
+1 DEAT
+2 DATE 5 JAN 2015
+2 PLAC Seattle, Washington, USA
+1 FAMC @F5@
+1 FAMS @F2@
+0 @I7@ INDI
+1 NAME Thomas /Whitfield/
+1 SEX M
+1 BIRT
+2 DATE 1929
+2 PLAC Boise, Idaho, USA
+1 CENS
+2 DATE 1940
+2 PLAC Boise, Ada, Idaho, USA
+2 SOUR @S1@
+1 DEAT
+2 DATE 30 AUG 1999
+2 PLAC Spokane, Washington, USA
+1 FAMC @F6@
+1 FAMS @F3@
+0 @I8@ INDI
+1 NAME Helen Marie /Novak/
+1 SEX F
+1 BIRT
+2 DATE 11 DEC 1932
+2 PLAC Chicago, Illinois, USA
+1 DEAT
+2 DATE 2 APR 2019
+2 PLAC Spokane, Washington, USA
+1 FAMC @F7@
+1 FAMS @F3@
+0 @I9@ INDI
+1 NAME William /Calder/
+1 SEX M
+1 BIRT
+2 DATE 1898
+2 PLAC Paisley, Renfrewshire, Scotland
+1 DEAT
+2 DATE 1960
+2 PLAC Glasgow, Lanarkshire, Scotland
+1 FAMS @F4@
+0 @I10@ INDI
+1 NAME Agnes /Murray/
+1 SEX F
+1 BIRT
+2 DATE 1901
+2 PLAC Glasgow, Lanarkshire, Scotland
+1 DEAT
+2 DATE 1980
+1 FAMS @F4@
+0 @I11@ INDI
+1 NAME Patrick /Doyle/
+1 SEX M
+1 BIRT
+2 DATE 1900
+2 PLAC Cork, County Cork, Ireland
+1 DEAT
+2 DATE 1971
+1 FAMS @F5@
+0 @I12@ INDI
+1 NAME Bridget /Kelly/
+1 SEX F
+1 BIRT
+2 DATE 1903
+1 DEAT
+2 DATE 1990
+1 FAMS @F5@
+0 @I13@ INDI
+1 NAME George /Whitfield/
+1 SEX M
+1 BIRT
+2 DATE 1895
+1 DEAT
+2 DATE 1950
+1 FAMS @F6@
+0 @I14@ INDI
+1 NAME Clara /Beaumont/
+1 SEX F
+1 BIRT
+2 DATE 1897
+1 DEAT
+2 DATE 1966
+1 FAMS @F6@
+0 @I15@ INDI
+1 NAME Josef /Novák/
+1 SEX M
+1 BIRT
+2 DATE 4 JUN 1899
+2 PLAC Brno, Moravia, Czechia
+1 IMMI
+2 DATE 1921
+2 PLAC Ellis Island, New York, USA
+1 DEAT
+2 DATE 1975
+2 PLAC Chicago, Illinois, USA
+1 FAMS @F7@
+0 @I16@ INDI
+1 NAME Anna /Horváth/
+1 SEX F
+1 BIRT
+2 DATE BET 1904 AND 1906
+1 DEAT
+2 DATE 1988
+1 FAMS @F7@
+0 @I17@ INDI
+1 NAME Fiona /Calder/
+1 SEX F
+1 BIRT
+2 DATE 1958
+2 PLAC Seattle, Washington, USA
+1 FAMC @F2@
+1 FAMS @F9@
+0 @I18@ INDI
+1 NAME Peter /Grant/
+1 SEX M
+1 BIRT
+2 DATE 1956
+1 FAMS @F9@
+0 @I19@ INDI
+1 NAME Ian /Grant/
+1 SEX M
+1 BIRT
+2 DATE 1985
+1 FAMC @F9@
+0 @I20@ INDI
+1 NAME Samuel /Ortiz/
+1 SEX M
+1 BIRT
+2 DATE 1990
+1 FAMS @F8@
+0 @I21@ INDI
+1 NAME Mia /Ortiz/
+1 SEX F
+1 BIRT
+2 DATE 2022
+1 FAMC @F8@
+0 @F1@ FAM
+1 HUSB @I3@
+1 WIFE @I4@
+1 CHIL @I1@
+1 CHIL @I2@
+1 MARR
+2 DATE 12 JUN 1989
+2 PLAC Spokane, Washington, USA
+0 @F2@ FAM
+1 HUSB @I5@
+1 WIFE @I6@
+1 CHIL @I17@
+1 CHIL @I3@
+1 MARR
+2 DATE 1956
+2 PLAC Seattle, Washington, USA
+0 @F3@ FAM
+1 HUSB @I7@
+1 WIFE @I8@
+1 CHIL @I4@
+1 MARR
+2 DATE 1955
+0 @F4@ FAM
+1 HUSB @I9@
+1 WIFE @I10@
+1 CHIL @I5@
+0 @F5@ FAM
+1 HUSB @I11@
+1 WIFE @I12@
+1 CHIL @I6@
+0 @F6@ FAM
+1 HUSB @I13@
+1 WIFE @I14@
+1 CHIL @I7@
+0 @F7@ FAM
+1 HUSB @I15@
+1 WIFE @I16@
+1 CHIL @I8@
+0 @F8@ FAM
+1 HUSB @I20@
+1 WIFE @I1@
+1 CHIL @I21@
+1 MARR
+2 DATE 2020
+0 @F9@ FAM
+1 HUSB @I18@
+1 WIFE @I17@
+1 CHIL @I19@
+0 @S1@ SOUR
+1 TITL 1940 United States Federal Census
+0 @S2@ SOUR
+1 TITL Scotland, Select Births and Baptisms, 1564-1950
+0 TRLR
+</script>
+<script>
+'use strict';
+/* Family Tree — a private, offline GEDCOM + photo viewer.
+   Everything is stored in this browser (IndexedDB). Nothing is uploaded anywhere. */
+const APP_VERSION = '1.0.0';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|avif)$/i;
+const MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',heic:'image/heic',heif:'image/heif',tif:'image/tiff',tiff:'image/tiff',avif:'image/avif'};
+const mimeOf = n => MIME[(n.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+const baseName = p => String(p || '').split(/[\\/]/).pop().split('?')[0];
+
+/* ---------------- Storage (IndexedDB) ---------------- */
+let dbPromise = null;
+function db() {
+  if (!dbPromise) dbPromise = new Promise((res, rej) => {
+    const r = indexedDB.open('family-tree', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('photos', {keyPath: 'id'}); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbPromise;
+}
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const txDone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Storage write was cancelled')); });
+async function kvGet(k) { const d = await db(); return reqP(d.transaction('kv').objectStore('kv').get(k)); }
+async function kvSet(k, v) { const d = await db(); const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); return txDone(t); }
+async function photoPut(p) { const d = await db(); const t = d.transaction('photos', 'readwrite'); t.objectStore('photos').put(p); return txDone(t); }
+async function photoDel(id) { const d = await db(); const t = d.transaction('photos', 'readwrite'); t.objectStore('photos').delete(id); return txDone(t); }
+async function photoAll() { const d = await db(); return reqP(d.transaction('photos').objectStore('photos').getAll()); }
+async function clearAll() { const d = await db(); const t = d.transaction(['kv', 'photos'], 'readwrite'); t.objectStore('kv').clear(); t.objectStore('photos').clear(); return txDone(t); }
+
+/* ---------------- App state ---------------- */
+const S = {
+  tree: null,            // parsed GEDCOM
+  gedMeta: null,
+  photos: new Map(),     // id -> {id,name,blob,thumb,size,added}
+  links: {people: {}, profile: {}}, // people: photoId -> [personId]; profile: personId -> photoId
+  home: null,
+  query: '',
+  photoFilter: 'all',
+  urls: new Map(),       // cache of object URLs
+  backupBlob: null,
+};
+function thumbUrl(photoId) {
+  const key = 't:' + photoId; if (S.urls.has(key)) return S.urls.get(key);
+  const p = S.photos.get(photoId); if (!p || !p.thumb) return null;
+  const u = URL.createObjectURL(p.thumb); S.urls.set(key, u); return u;
+}
+function photosOf(pid) {
+  const out = [];
+  for (const [ph, ids] of Object.entries(S.links.people)) if (ids.includes(pid) && S.photos.has(ph)) out.push(ph);
+  out.sort((a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'}));
+  return out;
+}
+function profilePhoto(pid) {
+  const pr = S.links.profile[pid];
+  if (pr && S.photos.has(pr) && (S.links.people[pr] || []).includes(pid)) return pr;
+  return photosOf(pid)[0] || null;
+}
+const saveLinks = () => kvSet('links', S.links);
+
+/* ---------------- GEDCOM parsing ---------------- */
+function decodeGed(buf) {
+  let u8 = new Uint8Array(buf);
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
+  if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) u8 = u8.subarray(3);
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(u8); }
+  catch (e) { return new TextDecoder('windows-1252').decode(u8); }
+}
+function parseLines(text) {
+  const root = {tag: 'ROOT', value: '', children: []};
+  const stack = [root];
+  const lines = text.replace(/^﻿/, '').split(/\r\n|\r|\n/);
+  for (let raw of lines) {
+    raw = raw.replace(/^[\s﻿]+/, '');
+    if (!raw) continue;
+    const m = /^(\d{1,2})\s+(@[^@]+@\s+)?([A-Za-z0-9_]+)(?: (.*))?$/.exec(raw);
+    if (!m) continue;
+    const level = +m[1];
+    const parent = stack[level];
+    if (!parent) continue;
+    const tag = m[3].toUpperCase(), value = m[4] ?? '';
+    if (tag === 'CONC') { parent.value += value; continue; }
+    if (tag === 'CONT') { parent.value += '\n' + value; continue; }
+    const node = {tag, xref: m[2] ? m[2].trim().replace(/@/g, '') : null, value, children: []};
+    parent.children.push(node);
+    stack[level + 1] = node; stack.length = level + 2;
+  }
+  return root.children;
+}
+const kid = (n, tag) => n.children.find(c => c.tag === tag);
+const kidVal = (n, tag) => { const c = kid(n, tag); return c ? c.value.trim() : ''; };
+const ptr = v => { const m = /^@([^@]+)@$/.exec((v || '').trim()); return m ? m[1] : null; };
+
+const EVENT_LABELS = {
+  BIRT:'Birth',CHR:'Christening',BAPM:'Baptism',BARM:'Bar mitzvah',BASM:'Bat mitzvah',BLES:'Blessing',CONF:'Confirmation',FCOM:'First communion',
+  ADOP:'Adoption',DEAT:'Death',BURI:'Burial',CREM:'Cremation',PROB:'Probate',WILL:'Will',MARR:'Marriage',MARB:'Marriage banns',MARL:'Marriage licence',
+  MARC:'Marriage contract',MARS:'Marriage settlement',ENGA:'Engagement',DIV:'Divorce',DIVF:'Divorce filed',ANUL:'Annulment',RESI:'Residence',
+  OCCU:'Occupation',EDUC:'Education',GRAD:'Graduation',RETI:'Retirement',RELI:'Religion',NATI:'Nationality',NATU:'Naturalisation',IMMI:'Immigration',
+  EMIG:'Emigration',CENS:'Census',TITL:'Title',DSCR:'Description',PROP:'Property',EVEN:'Event',FACT:'Fact',ORDN:'Ordination',
+  _MILT:'Military',MILI:'Military',_MILTID:'Military',_DEST:'Departure',_FUN:'Funeral',_DEG:'Degree',_ELEC:'Elected',_EMPLOY:'Employment',_EXCM:'Excommunication',
+  _MDCL:'Medical',_MILTSERV:'Military service',ARVL:'Arrival',_ARVL:'Arrival',DPRT:'Departure',_DPRT:'Departure',_SEPR:'Separation',_HEIG:'Height',_WEIG:'Weight'
+};
+const SKIP = new Set(['NAME','SEX','FAMC','FAMS','OBJE','NOTE','SOUR','CHAN','RIN','REFN','_UID','UID','RFN','AFN','_PHOTO','_PRIM','ALIA','ASSO','SUBM',
+  'ANCI','DESI','SSN','IDNO','HUSB','WIFE','CHIL','NCHI','_APID','_FSFTID','_MTTAG','_TREE','_CRE','_UPD','_STAT','_FREL','_MREL']);
+const prettyTag = t => { t = t.replace(/^_/, ''); return t.charAt(0) + t.slice(1).toLowerCase(); };
+
+function collectSources(n, set) { for (const c of n.children) { if (c.tag === 'SOUR') { const p = ptr(c.value); set.add(p ? '@' + p : (c.value || kidVal(c, 'TITL')).trim()); } collectSources(c, set); } }
+function collectMedia(n, objes, out) {
+  for (const c of n.children) {
+    if (c.tag === 'OBJE') {
+      const p = ptr(c.value);
+      if (p && objes.has(p)) out.push(objes.get(p));
+      else if (!p) { const f = kid(c, 'FILE'); out.push({file: f ? f.value.trim() : '', title: kidVal(c, 'TITL') || (f ? kidVal(f, 'TITL') : '')}); }
+    } else collectMedia(c, objes, out);
+  }
+}
+function noteText(n, notes) {
+  return n.children.filter(c => c.tag === 'NOTE').map(c => { const p = ptr(c.value); return (p ? (notes.get(p) || '') : c.value).trim(); }).filter(Boolean);
+}
+function buildEvents(n, notes) {
+  const evs = [];
+  for (const c of n.children) {
+    if (SKIP.has(c.tag)) continue;
+    const hasDetail = kid(c, 'DATE') || kid(c, 'PLAC');
+    if (!EVENT_LABELS[c.tag] && !hasDetail) continue;
+    const type = kidVal(c, 'TYPE');
+    const value = (c.value || '').trim();
+    const srcs = new Set(); collectSources(c, srcs);
+    evs.push({
+      tag: c.tag,
+      label: ((c.tag === 'EVEN' || c.tag === 'FACT') && type) ? type : (EVENT_LABELS[c.tag] || prettyTag(c.tag)),
+      value: value === 'Y' ? '' : value,
+      date: kidVal(c, 'DATE'), place: kidVal(c, 'PLAC'),
+      cause: kidVal(c, 'CAUS'), age: kidVal(c, 'AGE'),
+      notes: noteText(c, notes), nsrc: srcs.size,
+    });
+  }
+  return evs;
+}
+function buildTree(records) {
+  const notes = new Map(), objes = new Map(), sources = new Map();
+  for (const r of records) {
+    if (r.tag === 'NOTE' && r.xref) notes.set(r.xref, r.value);
+    else if (r.tag === 'OBJE' && r.xref) { const f = kid(r, 'FILE'); objes.set(r.xref, {file: f ? f.value.trim() : '', title: kidVal(r, 'TITL') || (f ? kidVal(f, 'TITL') : '')}); }
+    else if (r.tag === 'SOUR' && r.xref) sources.set(r.xref, kidVal(r, 'TITL') || kidVal(r, 'ABBR') || r.value || r.xref);
+  }
+  const people = new Map(), fams = new Map();
+  let treeName = '';
+  for (const r of records) {
+    if (r.tag === 'HEAD') { const s = kid(r, 'SOUR'); treeName = (s && kidVal(s, '_TREE')) || ''; const tr = s && kid(s, '_TREE'); if (tr) treeName = tr.value.trim(); }
+    if (r.tag === 'INDI' && r.xref) {
+      const nm = kid(r, 'NAME');
+      let given = '', surname = '', suffix = '';
+      if (nm) {
+        const v = nm.value; const parts = v.split('/');
+        given = (parts[0] || '').trim(); surname = (parts[1] || '').trim(); suffix = (parts[2] || '').trim();
+        given = kidVal(nm, 'GIVN') || given; surname = kidVal(nm, 'SURN') || surname; suffix = kidVal(nm, 'NSFX') || suffix;
+      }
+      const srcs = new Set(); collectSources(r, srcs);
+      const media = []; collectMedia(r, objes, media);
+      const p = {
+        id: r.xref, given, surname, suffix,
+        name: [given, surname, suffix].filter(Boolean).join(' ').replace(/\s+/g, ' ') || '(no name)',
+        sex: (kidVal(r, 'SEX') || 'U').charAt(0).toUpperCase(),
+        events: buildEvents(r, notes), notes: noteText(r, notes),
+        famc: r.children.filter(c => c.tag === 'FAMC').map(c => ptr(c.value)).filter(Boolean),
+        fams: r.children.filter(c => c.tag === 'FAMS').map(c => ptr(c.value)).filter(Boolean),
+        sources: [...srcs].map(s => s.startsWith('@') ? (sources.get(s.slice(1)) || s.slice(1)) : s).filter(Boolean),
+        media,
+      };
+      p.sources = [...new Set(p.sources)].sort((a, b) => a.localeCompare(b));
+      people.set(p.id, p);
+    }
+    if (r.tag === 'FAM' && r.xref) {
+      fams.set(r.xref, {
+        id: r.xref, husb: ptr(kidVal(r, 'HUSB')), wife: ptr(kidVal(r, 'WIFE')),
+        children: r.children.filter(c => c.tag === 'CHIL').map(c => ptr(c.value)).filter(Boolean),
+        events: buildEvents(r, notes),
+      });
+    }
+  }
+  // Fill in links that only one side recorded
+  for (const f of fams.values()) {
+    for (const sp of [f.husb, f.wife]) { const p = people.get(sp); if (p && !p.fams.includes(f.id)) p.fams.push(f.id); }
+    for (const c of f.children) { const p = people.get(c); if (p && !p.famc.includes(f.id)) p.famc.push(f.id); }
+  }
+  const nowY = new Date().getFullYear();
+  for (const p of people.values()) {
+    p.birth = p.events.find(e => e.tag === 'BIRT') || p.events.find(e => e.tag === 'CHR' || e.tag === 'BAPM') || null;
+    p.death = p.events.find(e => e.tag === 'DEAT') || p.events.find(e => e.tag === 'BURI' || e.tag === 'CREM') || null;
+    p.by = p.birth ? yearOf(p.birth.date) : null;
+    p.dy = p.death ? yearOf(p.death.date) : null;
+    p.living = !p.death && p.by != null && p.by > nowY - 100;
+    p.key = (p.surname || '￿').toLocaleLowerCase() + '\u0001' + p.given.toLocaleLowerCase() + '\u0001' + String(p.by ?? 9999).padStart(4, '0');
+  }
+  const sorted = [...people.values()].sort((a, b) => a.key.localeCompare(b.key, undefined, {sensitivity: 'base'}));
+  return {people, fams, sorted, treeName};
+}
+
+/* ---------------- Dates ---------------- */
+const MONTHS = {JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+const MNAME = ['', 'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WORDS = {ABT:'abt.',ABOUT:'abt.',EST:'est.',CAL:'calc.',BEF:'before',AFT:'after',BET:'between',AND:'and',FROM:'from',TO:'to',INT:'',CIRCA:'abt.'};
+function fmtDate(d) {
+  if (!d) return '';
+  return d.split(/\s+/).map(t => { const u = t.toUpperCase().replace(/\.$/, ''); if (MONTHS[u]) return MNAME[MONTHS[u]]; if (u in WORDS) return WORDS[u]; return t; })
+    .filter(Boolean).join(' ').replace(/^(\(|\))|(\(|\))$/g, '');
+}
+function yearOf(d) { const m = /(?:^|\D)(\d{3,4})(?!\d)/.exec(d || ''); return m ? +m[1] : null; }
+const LATE_TAGS = new Set(['BURI','CREM','PROB','WILL']);
+function dateKey(d, tag) {
+  const y = yearOf(d); if (y == null) return null;
+  const toks = (d || '').toUpperCase().split(/\s+/);
+  let mo = 0, day = 0;
+  for (let i = 0; i < toks.length; i++) { if (MONTHS[toks[i]]) { mo = MONTHS[toks[i]]; if (i > 0 && /^\d{1,2}$/.test(toks[i - 1])) day = +toks[i - 1]; break; } }
+  let k = y * 10000 + mo * 100 + day;
+  if (tag && !day && LATE_TAGS.has(tag)) k += 99; // a burial in 'Nov 2008' comes after a death on 21 Nov 2008
+  if (/^BEF/.test(toks[0])) k -= 1; if (/^AFT/.test(toks[0])) k += 1;
+  return k;
+}
+function span(p) {
+  if (!p) return '';
+  if (p.by && p.dy) return `${p.by}–${p.dy}`;
+  if (p.by && p.living) return `b. ${p.by}`;
+  if (p.by) return `b. ${p.by}`;
+  if (p.dy) return `d. ${p.dy}`;
+  return '';
+}
+
+/* ---------------- Relationships ---------------- */
+const P = id => S.tree && S.tree.people.get(id);
+const F = id => S.tree && S.tree.fams.get(id);
+function parentsOf(p) {
+  for (const fid of p.famc) { const f = F(fid); if (f) return {father: P(f.husb) || null, mother: P(f.wife) || null, fam: f}; }
+  return {father: null, mother: null, fam: null};
+}
+function siblingsOf(p) {
+  const out = new Map();
+  for (const fid of p.famc) { const f = F(fid); if (!f) continue; for (const c of f.children) if (c !== p.id && P(c)) out.set(c, P(c)); }
+  return [...out.values()].sort(byBirth);
+}
+function spousesOf(p) {
+  return p.fams.map(fid => F(fid)).filter(Boolean).map(f => ({
+    fam: f, spouse: P(f.husb === p.id ? f.wife : f.husb) || null,
+    children: f.children.map(P).filter(Boolean).sort(byBirth),
+    marr: f.events.find(e => e.tag === 'MARR') || null,
+  })).sort((a, b) => (dateKey(a.marr && a.marr.date) ?? 1e9) - (dateKey(b.marr && b.marr.date) ?? 1e9));
+}
+function byBirth(a, b) { return (dateKey(a.birth && a.birth.date) ?? 1e9) - (dateKey(b.birth && b.birth.date) ?? 1e9) || a.key.localeCompare(b.key); }
+
+/* ---------------- Photo matching ---------------- */
+function norm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\.[a-z0-9]{2,5}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function nameVariants(p) {
+  const g = norm(p.given), s = norm(p.surname); if (!g || !s) return [];
+  const first = g.split(' ')[0];
+  return [...new Set([g + ' ' + s, first + ' ' + s, s + ' ' + g, s + ' ' + first])].filter(v => v.length >= 5);
+}
+function autoMatch(onlyIds) {
+  const t = S.tree; if (!t) return {matched: 0};
+  const objeMap = new Map();
+  const add = (m, k, id) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(id); };
+  const nameMap = new Map();
+  for (const p of t.people.values()) {
+    for (const o of p.media) for (const k of [norm(baseName(o.file)), norm(o.title)]) if (k.length >= 3) add(objeMap, k, p.id);
+    for (const v of nameVariants(p)) add(nameMap, v, p.id);
+  }
+  const names = [...nameMap.keys()].sort((a, b) => b.length - a.length);
+  let matched = 0;
+  for (const ph of S.photos.values()) {
+    if (onlyIds && !onlyIds.has(ph.id)) continue;
+    if ((S.links.people[ph.id] || []).length) continue;
+    const k = norm(ph.name);
+    let ids = objeMap.has(k) && objeMap.get(k).size <= 6 ? [...objeMap.get(k)] : null; // a title shared by many people (e.g. 'Portrait') is not a match
+    if (!ids) { const m = /\b(i\d+)\b/.exec(k); if (m && t.people.has(m[1].toUpperCase())) ids = [m[1].toUpperCase()]; }
+    if (!ids) {
+      const padded = ' ' + k + ' '; const found = []; let rest = padded;
+      for (const n of names) {
+        if (rest.includes(' ' + n + ' ')) { found.push(n); rest = rest.replace(' ' + n + ' ', '  '); }
+      }
+      const got = new Set();
+      for (const n of found) { const set = nameMap.get(n); if (set.size === 1) got.add([...set][0]); }
+      if (got.size) ids = [...got];
+    }
+    if (ids && ids.length) { S.links.people[ph.id] = ids; matched++; }
+  }
+  return {matched};
+}
+const unlinkedCount = () => [...S.photos.keys()].filter(id => !(S.links.people[id] || []).some(pid => P(pid))).length;
+
+/* ---------------- Thumbnails ---------------- */
+function makeThumb(blob) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(blob); const img = new Image();
+    const finish = v => { URL.revokeObjectURL(url); res(v); };
+    img.onload = () => {
+      try {
+        const s = Math.min(1, 360 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(b => finish(b), 'image/jpeg', 0.82);
+      } catch (e) { finish(null); }
+    };
+    img.onerror = () => finish(null);
+    img.src = url;
+  });
+}
+
+/* ---------------- ZIP (no library) ---------------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(files, onProgress) {
+  const enc = new TextEncoder(); const parts = [], cd = []; let off = 0;
+  const now = new Date();
+  const dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  if (files.length > 65000) throw new Error('Too many files for one backup.');
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i]; const nameB = enc.encode(f.name);
+    const isBlob = f.data instanceof Blob;
+    let u8 = isBlob ? new Uint8Array(await f.data.arrayBuffer()) : f.data;
+    const crc = crc32(u8), size = u8.length; u8 = null;
+    if (off + size + 30 + nameB.length > 0xFFFFFFF0) throw new Error('The backup would be over 4 GB. Remove some large photos and try again.');
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+    h.setUint16(26, nameB.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nameB, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+    c.setUint16(28, nameB.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true);
+    c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    cd.push(c.buffer, nameB);
+    off += 30 + nameB.length + size;
+    if (onProgress) onProgress(i + 1, files.length);
+  }
+  const cdSize = cd.reduce((a, b) => a + b.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, e.buffer], {type: 'application/zip'});
+}
+async function readZip(file) {
+  const size = file.size; const tailLen = Math.min(size, 65557);
+  const tail = new DataView(await file.slice(size - tailLen).arrayBuffer());
+  let eo = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  if (eo < 0) throw new Error('That file is not a .zip file.');
+  const count = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+  if (cdOff === 0xFFFFFFFF || count === 0xFFFF) throw new Error('This zip is too big to open here. Zip the photos in smaller batches (under 4 GB each).');
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const td = new TextDecoder(); const out = []; let p = 0;
+  for (let i = 0; i < count && p + 46 <= cd.byteLength; i++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const flags = cd.getUint16(p + 8, true), method = cd.getUint16(p + 10, true);
+    const csize = cd.getUint32(p + 20, true), nlen = cd.getUint16(p + 28, true), elen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true);
+    const loff = cd.getUint32(p + 42, true);
+    const name = td.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
+    p += 46 + nlen + elen + clen;
+    if (name.endsWith('/') || /(^|\/)__MACOSX\//.test(name) || /(^|\/)\._/.test(name)) continue;
+    out.push({
+      name, async blob(type) {
+        if (flags & 1) throw new Error(name + ' is password-protected.');
+        const lh = new DataView(await file.slice(loff, loff + 30).arrayBuffer());
+        const start = loff + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+        const raw = file.slice(start, start + csize);
+        if (method === 0) return new Blob([raw], {type});
+        if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('This browser can’t unzip files. Update it, or unzip the photos first and add them as photos.');
+          const b = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+          return new Blob([b], {type});
+        }
+        throw new Error('Unsupported zip compression in ' + name);
+      }
+    });
+  }
+  return out;
+}
+
+/* ---------------- UI helpers ---------------- */
+let toastTimer;
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
+function busy(msg, frac) {
+  let b = $('#busy');
+  if (msg === false) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'busy'; b.innerHTML = '<div class="card"><div class="msg"></div><div class="prog"><div></div></div></div>'; document.body.appendChild(b); }
+  b.querySelector('.msg').textContent = msg;
+  b.querySelector('.prog').style.display = frac == null ? 'none' : '';
+  if (frac != null) b.querySelector('.prog div').style.width = Math.round(frac * 100) + '%';
+}
+const tick = () => new Promise(r => setTimeout(r, 0));
+const mb = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+function initials(p) { return ((p.given || '?').charAt(0) + (p.surname || '').charAt(0)).toUpperCase(); }
+function avatar(p, cls = '') {
+  const ph = profilePhoto(p.id); const u = ph && thumbUrl(ph);
+  return `<span class="av ${p.sex} ${cls}">${u ? `<img src="${u}" alt="" loading="lazy">` : esc(initials(p))}</span>`;
+}
+function personLink(p, extra = '') {
+  if (!p) return '';
+  return `<a class="row" href="#/person/${encodeURIComponent(p.id)}">${avatar(p)}<span class="nm"><b>${esc(p.name)}</b>${p.living ? '<span class="badge">Living</span>' : ''}<small>${esc([span(p), extra].filter(Boolean).join(' · '))}</small></span></a>`;
+}
+function pickFile(sel) { const i = $(sel); i.value = ''; i.click(); }
+
+/* ---------------- Views ---------------- */
+function setTab(name) { document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === name)); }
+function welcome() {
+  return `<div class="card empty-state">
+    <img src="icon-192.png" alt="">
+    <h1 style="margin-top:12px">Your family tree, on your own devices</h1>
+    <p class="muted">Nothing leaves this device unless you save a backup and put it somewhere yourself.</p>
+    <ol class="steps">
+      <li><b>Import</b> the .ged file you exported from Ancestry.</li>
+      <li><b>Add photos</b> you downloaded. The app links many of them for you.</li>
+      <li><b>Save a backup</b> and put it in Google Drive or Dropbox, then open it on your other devices.</li>
+    </ol>
+    <div class="btns" style="justify-content:center">
+      <button class="btn primary" data-act="importGed">Import .ged file</button>
+      <button class="btn" data-act="importBackup">Open a backup</button>
+      <button class="btn" data-act="sample">Try a sample tree</button>
+    </div>
+  </div>`;
+}
+
+function viewPeople() {
+  setTab('people');
+  if (!S.tree) return welcome();
+  setTimeout(() => { renderPeopleList(); const s = $('#q'); if (s && matchMedia('(min-width:760px) and (pointer:fine)').matches) s.focus(); }, 0);
+  return `<input id="q" class="search" type="search" placeholder="Search ${S.tree.people.size.toLocaleString()} people by name or year" value="${esc(S.query)}" autocomplete="off" enterkeyhint="search">
+    <div class="count" id="count"></div><div id="plist"></div>`;
+}
+function renderPeopleList() {
+  const box = $('#plist'); if (!box) return;
+  const q = norm(S.query); const toks = q ? q.split(' ') : [];
+  const list = S.tree.sorted.filter(p => {
+    if (!toks.length) return true;
+    const hay = norm(p.name) + ' ' + (p.by || '') + ' ' + (p.dy || '');
+    return toks.every(t => hay.includes(t));
+  });
+  $('#count').textContent = toks.length ? `${list.length.toLocaleString()} of ${S.tree.people.size.toLocaleString()} people` : `${list.length.toLocaleString()} people, A to Z by surname`;
+  let html = '', cur = null; const LIMIT = 1500;
+  for (const p of list.slice(0, LIMIT)) {
+    const L = (p.surname || '#').charAt(0).toLocaleUpperCase();
+    if (L !== cur) { if (cur !== null) html += '</div>'; html += `<div class="letter">${esc(L)}</div><div class="list">`; cur = L; }
+    const place = (p.birth && p.birth.place) || '';
+    html += `<a class="row" href="#/person/${encodeURIComponent(p.id)}">${avatar(p)}<span class="nm"><b>${esc(p.surname || '(no surname)')}</b>${p.given ? ', ' + esc(p.given) : ''}${p.suffix ? ' ' + esc(p.suffix) : ''}${p.living ? '<span class="badge">Living</span>' : ''}<small>${esc([span(p), place].filter(Boolean).join(' · '))}</small></span></a>`;
+  }
+  if (cur !== null) html += '</div>';
+  if (list.length > LIMIT) html += `<p class="muted">Showing the first ${LIMIT.toLocaleString()}. Type a name to narrow the list.</p>`;
+  if (!list.length) html = '<p class="muted">No one matches that search.</p>';
+  box.innerHTML = html;
+}
+
+function viewPerson(id) {
+  setTab('people');
+  const p = P(id);
+  if (!p) return S.tree ? '<div class="card">That person is not in this tree. <a href="#/people">Back to people</a></div>' : welcome();
+  const {father, mother} = parentsOf(p);
+  const sibs = siblingsOf(p), sps = spousesOf(p), phs = photosOf(p.id);
+  const evs = [...p.events];
+  for (const s of sps) for (const e of s.fam.events) evs.push({...e, label: e.label + (s.spouse ? ` (${s.spouse.name})` : '')});
+  evs.sort((a, b) => (dateKey(a.date, a.tag) ?? 1e9) - (dateKey(b.date, b.tag) ?? 1e9));
+  const ph = profilePhoto(p.id);
+  const heroImg = ph && thumbUrl(ph) ? `<button class="av big ${p.sex}" style="padding:0;cursor:pointer" data-photo="${esc(ph)}" data-ctx="${esc(p.id)}"><img src="${thumbUrl(ph)}" alt=""></button>` : `<span class="av big ${p.sex}">${esc(initials(p))}</span>`;
+  const sexLabel = {M: 'Male', F: 'Female'}[p.sex] || '';
+  return `
+  <div class="card">
+    <div class="hero">${heroImg}
+      <div style="min-width:0;flex:1">
+        <h1>${esc(p.name)}${p.living ? '<span class="badge">Living</span>' : ''}${S.home === p.id ? '<span class="badge">Home person</span>' : ''}</h1>
+        <div class="muted">${esc([span(p), sexLabel].filter(Boolean).join(' · '))}</div>
+        <div class="btns">
+          <a class="btn primary small" href="#/tree/${encodeURIComponent(p.id)}">Show in tree</a>
+          <button class="btn small" data-act="addPersonPhotos" data-id="${esc(p.id)}">Add photos</button>
+          ${S.home !== p.id ? `<button class="btn small" data-act="setHome" data-id="${esc(p.id)}">Set as home person</button>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h2 style="margin-top:0">Facts and events</h2>
+      ${evs.length ? `<ul class="events">${evs.map(e => `<li><span class="lbl">${esc(e.label)}</span><span class="det">
+        ${e.date ? `<span>${esc(fmtDate(e.date))}</span>` : ''}${e.value ? `<small>${esc(e.value)}</small>` : ''}${e.place ? `<small>${esc(e.place)}</small>` : ''}
+        ${e.cause ? `<small>Cause: ${esc(e.cause)}</small>` : ''}${e.age ? `<small>Age: ${esc(e.age)}</small>` : ''}
+        ${e.notes.map(n => `<small class="note">${esc(n)}</small>`).join('')}${e.nsrc ? `<small>${e.nsrc} source${e.nsrc > 1 ? 's' : ''}</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">No events recorded.</p>'}
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Family</h2>
+      <h3>Parents</h3>
+      <div class="people-links">${father || mother ? [father, mother].filter(Boolean).map(x => personLink(x)).join('') : '<p class="muted" style="margin:0">Not recorded.</p>'}</div>
+      ${sps.length ? `<h3 style="margin-top:16px">Spouses and children</h3>` + sps.map(s => `<div class="fam">
+          ${s.spouse ? personLink(s.spouse, s.marr && s.marr.date ? 'm. ' + fmtDate(s.marr.date) : 'Spouse') : '<p class="muted">Unknown spouse</p>'}
+          ${s.children.length ? `<div class="people-links" style="margin:8px 0 0 20px">${s.children.map(c => personLink(c)).join('')}</div>` : ''}</div>`).join('') : ''}
+      ${sibs.length ? `<h3 style="margin-top:16px">Brothers and sisters</h3><div class="people-links">${sibs.map(x => personLink(x)).join('')}</div>` : ''}
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2 style="margin-top:0">Photos <span class="muted" style="font-weight:400">(${phs.length})</span></h2>
+    ${phs.length ? `<div class="thumbs">${phs.map(id => thumbHtml(id, p.id)).join('')}</div>` : '<p class="muted">No photos linked yet. Use Add photos, or link photos from the Photos tab.</p>'}
+  </div>
+  ${p.notes.length ? `<div class="card"><h2 style="margin-top:0">Notes</h2>${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}</div>` : ''}
+  ${p.sources.length ? `<div class="card"><details><summary>Sources (${p.sources.length})</summary><ul>${p.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details></div>` : ''}`;
+}
+function thumbHtml(id, ctx) {
+  const ph = S.photos.get(id); const u = thumbUrl(id);
+  const linked = (S.links.people[id] || []).some(pid => P(pid));
+  return `<button class="thumb" data-photo="${esc(id)}" ${ctx ? `data-ctx="${esc(ctx)}"` : ''} title="${esc(ph.name)}">
+    ${u ? `<img src="${u}" alt="${esc(ph.name)}" loading="lazy">` : `<span class="noprev">${esc(ph.name)}<br>(no preview on this device)</span>`}
+    ${!ctx && !linked ? '<span class="flag">Not linked</span>' : ''}<span class="cap">${esc(ph.name)}</span></button>`;
+}
+
+function viewTree(id, mode) {
+  setTab('tree');
+  if (!S.tree) return welcome();
+  const p = P(id) || P(S.home) || S.tree.sorted[0];
+  if (!p) return welcome();
+  const slots = new Array(15).fill(null); slots[0] = p;
+  for (let i = 0; i < 7; i++) if (slots[i]) { const {father, mother} = parentsOf(slots[i]); slots[2 * i + 1] = father; slots[2 * i + 2] = mother; }
+  const narrow = matchMedia('(max-width:600px)').matches;
+  const gens = narrow ? 3 : 4, rows = 2 ** (gens - 1);
+  const box = (x, i, g) => {
+    const row = `grid-column:${g + 1};grid-row:${(i - (2 ** g - 1)) * (rows / 2 ** g) + 2} / span ${rows / 2 ** g}`;
+    if (!x) return `<div class="pbox empty g${g}" style="${row}">${g === 0 ? '' : (i % 2 ? 'Father' : 'Mother') + ' unknown'}</div>`;
+    const attrs = i === 0 ? `data-open="${esc(x.id)}" title="Open ${esc(x.name)}"` : `data-go="${esc(x.id)}" title="Show ${esc(x.name)}'s tree"`;
+    return `<button class="pbox ${x.sex} g${g} ${i === 0 ? 'focus' : ''}" style="${row}" ${attrs}>${avatar(x)}<span class="t"><b>${esc(x.name)}</b><small class="muted">${esc(span(x))}</small></span></button>`;
+  };
+  let grid = '';
+  ['Person', 'Parents', 'Grandparents', 'Great-grandparents'].slice(0, gens).forEach((h, g) => grid += `<div class="gh" style="grid-column:${g + 1};grid-row:1">${h}</div>`);
+  for (let g = 0; g < gens; g++) for (let i = 2 ** g - 1; i < 2 ** (g + 1) - 1; i++) {
+    if (g > 0 && !slots[Math.floor((i - 1) / 2)]) continue;
+    grid += box(slots[i], i, g);
+  }
+  const sps = spousesOf(p);
+  const famHtml = sps.length ? sps.map(s => `<div class="fam"><div class="cards">
+      ${s.spouse ? treeCard(s.spouse, s.marr && s.marr.date ? 'Spouse · m. ' + fmtDate(s.marr.date) : 'Spouse') : ''}
+      ${s.children.map(c => treeCard(c, c.sex === 'M' ? 'Son' : c.sex === 'F' ? 'Daughter' : 'Child')).join('')}</div></div>`).join('') : '<p class="muted">No spouse or children recorded.</p>';
+  const hdr = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
+      <div><h1 style="margin:0">${esc(p.name)}</h1><div class="muted">${esc(span(p))}</div></div>
+      <div class="btns" style="margin:0"><a class="btn small" href="#/person/${encodeURIComponent(p.id)}">Open profile</a>
+      ${S.home && S.home !== p.id && P(S.home) ? `<a class="btn small" href="#/tree/${encodeURIComponent(S.home)}${mode === 'desc' ? '/desc' : ''}">Home person</a>` : ''}</div></div>
+    <div class="seg" role="tablist"><a href="#/tree/${encodeURIComponent(p.id)}" class="${mode !== 'desc' ? 'on' : ''}">Ancestors</a><a href="#/tree/${encodeURIComponent(p.id)}/desc" class="${mode === 'desc' ? 'on' : ''}">Descendants</a></div>`;
+  if (mode === 'desc') {
+    return `<div class="card">${hdr}<div class="desc"><ul>${descList(p, 0, new Set())}</ul></div></div>`;
+  }
+  return `<div class="card">${hdr}
+    <div class="pedwrap"><div class="ped ${narrow ? 'narrow' : ''}">${grid}</div></div>
+    <p class="muted" style="font-size:.85rem;margin:8px 0 0">Tap a person to move the tree to them${narrow ? ' and see further back' : ''}. Tap the person on the left to open their profile.</p></div>
+    <div class="card"><h2 style="margin-top:0">Spouses and children</h2>${famHtml}</div>`;
+}
+function treeCard(x, role) {
+  return `<button class="pbox ${x.sex}" data-go="${esc(x.id)}">${avatar(x)}<span class="t"><b>${esc(x.name)}</b><small class="muted">${esc([role, span(x)].filter(Boolean).join(' · '))}</small></span></button>`;
+}
+function descList(p, depth, seen) {
+  if (seen.has(p.id)) return ''; seen.add(p.id);
+  let h = `<li><a href="#/tree/${encodeURIComponent(p.id)}/desc">${esc(p.name)}</a> <small class="muted">${esc(span(p))}</small>`;
+  if (depth < 4) for (const s of spousesOf(p)) {
+    h += `<div class="sp">${s.spouse ? `m. <a href="#/person/${encodeURIComponent(s.spouse.id)}">${esc(s.spouse.name)}</a>${s.marr && s.marr.date ? ' · ' + esc(fmtDate(s.marr.date)) : ''}` : 'Unknown spouse'}</div>`;
+    if (s.children.length) h += `<ul>${s.children.map(c => descList(c, depth + 1, seen)).join('')}</ul>`;
+  } else if (spousesOf(p).some(s => s.children.length)) h += ` <a class="muted" href="#/tree/${encodeURIComponent(p.id)}/desc">more…</a>`;
+  return h + '</li>';
+}
+
+function viewPhotos(filter) {
+  setTab('photos');
+  S.photoFilter = filter === 'unlinked' ? 'unlinked' : 'all';
+  const all = [...S.photos.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}));
+  const un = all.filter(ph => !(S.links.people[ph.id] || []).some(pid => P(pid)));
+  const list = S.photoFilter === 'unlinked' ? un : all;
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h1 style="margin:0">Photos</h1>
+    <div class="btns" style="margin:0"><button class="btn small primary" data-act="importPhotos">Add photos</button><button class="btn small" data-act="importZip">Add a .zip</button>
+    <button class="btn small hide-mobile" data-act="importFolder">Add a folder</button></div></div>
+    <div class="seg"><a href="#/photos" class="${S.photoFilter === 'all' ? 'on' : ''}">All (${all.length})</a><a href="#/photos/unlinked" class="${S.photoFilter === 'unlinked' ? 'on' : ''}">Not linked (${un.length})</a></div>
+    ${S.photoFilter === 'unlinked' && un.length ? '<p class="muted" style="margin-top:0">Tap a photo to choose who is in it.</p>' : ''}
+    ${list.length ? `<div class="thumbs">${list.map(ph => thumbHtml(ph.id)).join('')}</div>` : `<p class="muted">${S.photos.size ? 'Every photo is linked to someone.' : 'No photos yet.'}</p>`}
+  </div>`;
+}
+
+async function viewData() {
+  setTab('data');
+  const m = S.gedMeta;
+  let est = '';
+  try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); est = `${mb(e.usage || 0)} used of about ${mb(e.quota || 0)} this browser allows`; } } catch (e) {}
+  let persisted = null; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) {}
+  const photoBytes = [...S.photos.values()].reduce((a, p) => a + (p.size || 0), 0);
+  const canShare = !!(navigator.canShare);
+  return `
+  <div class="card">
+    <h1>Your data</h1>
+    <div class="kv">
+      <span class="muted">Tree file</span><span>${m ? esc(m.name) : 'None yet'}</span>
+      ${m ? `<span class="muted">Imported</span><span>${new Date(m.date).toLocaleString()}</span>
+      <span class="muted">People</span><span>${S.tree.people.size.toLocaleString()} people, ${S.tree.fams.size.toLocaleString()} families</span>` : ''}
+      <span class="muted">Photos</span><span>${S.photos.size.toLocaleString()} (${mb(photoBytes)}), ${unlinkedCount()} not linked</span>
+      ${est ? `<span class="muted">Storage</span><span>${esc(est)}</span>` : ''}
+      ${persisted !== null ? `<span class="muted">Kept safe</span><span>${persisted ? 'Yes, the browser won’t clear this data on its own' : 'Not yet'}</span>` : ''}
+    </div>
+    ${persisted === false ? '<div class="btns"><button class="btn small" data-act="persist">Ask the browser to keep this data</button></div>' : ''}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">1. Import from Ancestry</h2>
+    <p class="muted">Choose the .ged file you exported. Importing a newer export replaces the tree but keeps your photo links.</p>
+    <div class="btns"><button class="btn primary" data-act="importGed">Import .ged file</button></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">2. Add photos</h2>
+    <p class="muted">Pick photos, a whole folder (on a computer), or a .zip of photos. Photos whose file names match a person’s name or a photo in the .ged are linked for you.</p>
+    <div class="btns"><button class="btn" data-act="importPhotos">Add photos</button><button class="btn hide-mobile" data-act="importFolder">Add a folder</button><button class="btn" data-act="importZip">Add a .zip</button>
+    ${S.photos.size ? '<button class="btn" data-act="rematch">Link photos again by name</button>' : ''}</div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">3. Back up and sync</h2>
+    <p class="muted">A backup is one .zip with your tree, photos and links. Save it to Google Drive or Dropbox, then use <b>Open a backup</b> on your phone, iPad or laptop to load the same tree there.</p>
+    <div class="btns"><button class="btn primary" data-act="makeBackup" ${S.tree ? '' : 'disabled'}>Save a backup</button><button class="btn" data-act="importBackup">Open a backup</button></div>
+    <div id="backupReady" class="${S.backupBlob ? '' : 'hidden'}" style="margin-top:12px">
+      <p><b>Backup ready</b> <span class="muted" id="backupSize">${S.backupBlob ? mb(S.backupBlob.size) : ''}</span></p>
+      <div class="btns" style="margin-top:0"><button class="btn primary" data-act="downloadBackup">Download</button>${canShare ? '<button class="btn" data-act="shareBackup">Share to Drive, Dropbox…</button>' : ''}</div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Privacy</h2>
+    <p class="muted" style="margin-bottom:0">This app has no server. Your tree and photos live only in this browser on this device, plus any backup file you save yourself. Living people’s details are in your backup, so keep it in your own private Drive or Dropbox and don’t share its link.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Start over</h2>
+    <p class="muted">Removes the tree and photos from this device only. Your backups are not touched.</p>
+    <div class="btns"><button class="btn danger" data-act="clear">Remove everything from this device</button></div>
+    <p class="muted" style="font-size:.8rem;margin-bottom:0">Family Tree ${APP_VERSION}</p>
+  </div>`;
+}
+
+/* ---------------- Photo viewer ---------------- */
+let lbUrl = null;
+function openPhoto(id, ctx) {
+  const ph = S.photos.get(id); if (!ph) return;
+  closePhoto();
+  lbUrl = URL.createObjectURL(ph.blob);
+  const el = document.createElement('div'); el.className = 'lb'; el.id = 'lb'; el.dataset.id = id; el.dataset.ctx = ctx || '';
+  el.innerHTML = `<div class="imgarea"><img src="${lbUrl}" alt="${esc(ph.name)}" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'This device can’t show this photo type.',style:'color:#fff'}))"><button class="close" data-act="closePhoto" aria-label="Close">×</button></div><div class="panel"></div>`;
+  document.body.appendChild(el); document.body.style.overflow = 'hidden';
+  renderPhotoPanel();
+}
+function renderPhotoPanel() {
+  const el = $('#lb'); if (!el) return;
+  const id = el.dataset.id; const ph = S.photos.get(id);
+  const ids = (S.links.people[id] || []).filter(pid => P(pid));
+  el.querySelector('.panel').innerHTML = `
+    <h3 style="word-break:break-word">${esc(ph.name)}</h3>
+    <p class="muted" style="margin-top:-4px;font-size:.85rem">${mb(ph.size || 0)}</p>
+    <h3 style="margin-top:12px">Who is in this photo</h3>
+    ${ids.length ? `<div class="chips">${ids.map(pid => `<span class="chip"><a href="#/person/${encodeURIComponent(pid)}" data-act="closePhoto">${esc(P(pid).name)}</a><button data-unlink="${esc(pid)}" aria-label="Remove ${esc(P(pid).name)}">×</button></span>`).join('')}</div>` : '<p class="muted">No one yet.</p>'}
+    ${ids.length ? `<div class="btns">${ids.map(pid => S.links.profile[pid] === id ? `<span class="muted" style="font-size:.85rem">Profile photo for ${esc(P(pid).given || P(pid).name)}</span>` : `<button class="btn small" data-profile="${esc(pid)}">Use as ${esc(P(pid).given || P(pid).name)}’s profile photo</button>`).join('')}</div>` : ''}
+    ${S.tree ? `<h3 style="margin-top:16px">Add a person</h3><input class="search" id="linkq" type="search" placeholder="Type a name" autocomplete="off"><div class="results" id="linkres"></div>` : ''}
+    <div class="btns" style="margin-top:20px"><button class="btn small" data-act="closePhoto">Done</button><button class="btn small danger" data-act="deletePhoto">Delete photo</button></div>`;
+  const q = $('#linkq'); if (q) q.addEventListener('input', () => renderLinkResults(q.value));
+}
+function renderLinkResults(v) {
+  const box = $('#linkres'); const toks = norm(v).split(' ').filter(Boolean); if (!toks.length) { box.innerHTML = ''; return; }
+  const id = $('#lb').dataset.id; const have = new Set(S.links.people[id] || []);
+  const hits = S.tree.sorted.filter(p => !have.has(p.id) && toks.every(t => (norm(p.name) + ' ' + (p.by || '')).includes(t))).slice(0, 8);
+  box.innerHTML = hits.map(p => `<button data-link="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="muted">${esc(span(p))}</span></button>`).join('') || '<p class="muted">No match.</p>';
+}
+function closePhoto() { const el = $('#lb'); if (el) el.remove(); if (lbUrl) { URL.revokeObjectURL(lbUrl); lbUrl = null; } document.body.style.overflow = ''; }
+
+/* ---------------- Actions ---------------- */
+async function loadState() {
+  const [ged, meta, links, home, photos] = await Promise.all([kvGet('ged'), kvGet('gedMeta'), kvGet('links'), kvGet('home'), photoAll()]);
+  for (const u of S.urls.values()) URL.revokeObjectURL(u); S.urls.clear();
+  S.tree = ged ? buildTree(parseLines(ged)) : null;
+  S.gedMeta = meta || null;
+  S.links = links && links.people ? links : {people: {}, profile: {}};
+  S.home = home || null;
+  S.photos = new Map(photos.map(p => [p.id, p]));
+  $('#brandName').textContent = (S.tree && S.tree.treeName) || 'Family Tree';
+}
+async function setGed(text, name) {
+  const tree = buildTree(parseLines(text));
+  if (!tree.people.size) throw new Error('No people found in that file. Is it a .ged file?');
+  await kvSet('ged', text);
+  S.gedMeta = {name, date: Date.now()}; await kvSet('gedMeta', S.gedMeta);
+  S.tree = tree;
+  if (S.home && !tree.people.has(S.home)) { S.home = null; await kvSet('home', null); }
+  const r = autoMatch(); await saveLinks();
+  $('#brandName').textContent = tree.treeName || 'Family Tree';
+  requestPersist();
+  return {people: tree.people.size, matched: r.matched};
+}
+async function importGed(file) {
+  busy('Reading ' + file.name + '…'); await tick();
+  try {
+    const text = decodeGed(await file.arrayBuffer());
+    const r = await setGed(text, file.name);
+    busy(false);
+    toast(`Imported ${r.people.toLocaleString()} people.` + (r.matched ? ` Linked ${r.matched} photos.` : ''));
+    location.hash = S.home ? '#/tree/' + encodeURIComponent(S.home) : '#/people'; render();
+  } catch (e) { busy(false); alert(e.message); }
+}
+function uniquePhotoId(name) {
+  let base = baseName(name).replace(/[\u0000-\u001f]/g, '') || 'photo.jpg'; let id = base, n = 2;
+  const lower = new Set([...S.photos.keys()].map(k => k.toLowerCase()));
+  const dot = base.lastIndexOf('.'); const stem = dot > 0 ? base.slice(0, dot) : base, ext = dot > 0 ? base.slice(dot) : '';
+  while (lower.has(id.toLowerCase())) id = `${stem} (${n++})${ext}`;
+  return id;
+}
+async function addPhotos(items, linkTo) {
+  // items: [{name, getBlob: async () => Blob}]
+  items = items.filter(it => IMG_EXT.test(it.name));
+  if (!items.length) { toast('No photos found there.'); return; }
+  const added = new Set(); let skipped = 0;
+  const existing = new Map([...S.photos.values()].map(p => [p.name.toLowerCase() + '|' + p.size, p.id]));
+  for (let i = 0; i < items.length; i++) {
+    busy(`Adding photos… ${i + 1} of ${items.length}`, i / items.length);
+    try {
+      const raw = await items[i].getBlob();
+      const name = baseName(items[i].name);
+      const dupe = existing.get(name.toLowerCase() + '|' + raw.size);
+      if (dupe) { skipped++; if (linkTo) linkPhoto(dupe, linkTo); continue; }
+      const blob = raw.type ? raw : new Blob([raw], {type: mimeOf(name)});
+      const thumb = await makeThumb(blob);
+      const id = uniquePhotoId(name);
+      const rec = {id, name, blob, thumb, size: blob.size, added: Date.now()};
+      await photoPut(rec); S.photos.set(id, rec); added.add(id);
+      if (linkTo) linkPhoto(id, linkTo);
+    } catch (e) { console.warn(e); }
+  }
+  const r = linkTo ? {matched: 0} : autoMatch(added);
+  await saveLinks();
+  busy(false);
+  requestPersist();
+  const un = [...added].filter(id => !(S.links.people[id] || []).length).length;
+  toast(`Added ${added.size} photo${added.size === 1 ? '' : 's'}.` + (r.matched ? ` Linked ${r.matched} by name.` : '') + (un && !linkTo ? ` ${un} still need a person.` : '') + (skipped ? ` Skipped ${skipped} already here.` : ''), 5000);
+  render();
+}
+function linkPhoto(photoId, pid) {
+  const a = S.links.people[photoId] || (S.links.people[photoId] = []);
+  if (!a.includes(pid)) a.push(pid);
+  if (!S.links.profile[pid]) S.links.profile[pid] = photoId;
+}
+async function importZipPhotos(file) {
+  busy('Opening ' + file.name + '…'); await tick();
+  try {
+    const entries = await readZip(file);
+    if (entries.some(e => e.name === 'tree.ged') && entries.some(e => e.name === 'links.json')) {
+      busy(false);
+      if (confirm('This looks like a Family Tree backup. Open it as a backup? (This replaces what is on this device.)')) return restoreBackup(file, entries);
+      return;
+    }
+    await addPhotos(entries.map(e => ({name: e.name, getBlob: () => e.blob(mimeOf(e.name))})));
+  } catch (e) { busy(false); alert(e.message); }
+}
+async function makeBackup() {
+  if (!S.tree) return;
+  try {
+    busy('Building backup…', 0); await tick();
+    const ged = await kvGet('ged');
+    const enc = new TextEncoder();
+    const photos = [...S.photos.values()].sort((a, b) => a.id.localeCompare(b.id));
+    const meta = {app: 'Family Tree', version: 1, appVersion: APP_VERSION, saved: new Date().toISOString(), gedMeta: S.gedMeta, home: S.home, links: S.links, photos: photos.map(p => ({id: p.id, name: p.name, added: p.added}))};
+    const files = [{name: 'tree.ged', data: enc.encode(ged || '')}, {name: 'links.json', data: enc.encode(JSON.stringify(meta))}];
+    for (const p of photos) files.push({name: 'photos/' + p.id, data: p.blob});
+    const blob = await makeZip(files, (i, n) => busy(`Building backup… ${i} of ${n} files`, i / n));
+    S.backupBlob = blob; busy(false);
+    const r = $('#backupReady'); if (r) { r.classList.remove('hidden'); $('#backupSize').textContent = mb(blob.size); r.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+  } catch (e) { busy(false); alert(e.message); }
+}
+const backupName = () => `family-tree-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+function downloadBackup() {
+  if (!S.backupBlob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(S.backupBlob); a.download = backupName();
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  kvSet('lastBackup', Date.now());
+}
+async function shareBackup() {
+  if (!S.backupBlob) return;
+  const file = new File([S.backupBlob], backupName(), {type: 'application/zip'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: 'Family tree backup'}); kvSet('lastBackup', Date.now()); }
+    else { toast('Sharing isn’t available here. Use Download instead.'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('Sharing didn’t work. Use Download instead.'); }
+}
+async function restoreBackup(file, entries) {
+  try {
+    busy('Opening backup…'); await tick();
+    entries = entries || await readZip(file);
+    const gedE = entries.find(e => e.name === 'tree.ged'), metaE = entries.find(e => e.name === 'links.json');
+    if (!gedE) { busy(false); alert('That zip isn’t a Family Tree backup (no tree.ged inside). To add a zip of photos, use Add a .zip on the Photos tab.'); return; }
+    if (S.tree && !confirm('Opening this backup replaces the tree and photos on this device. Continue?')) { busy(false); return; }
+    const text = decodeGed(await (await gedE.blob('text/plain')).arrayBuffer());
+    const meta = metaE ? JSON.parse(await (await metaE.blob('application/json')).text()) : {};
+    if (!buildTree(parseLines(text)).people.size) throw new Error('The tree in that backup is empty.');
+    await clearAll();
+    for (const u of S.urls.values()) URL.revokeObjectURL(u); S.urls.clear();
+    S.photos = new Map();
+    const phE = entries.filter(e => e.name.startsWith('photos/') && IMG_EXT.test(e.name));
+    const added = {};
+    for (let i = 0; i < phE.length; i++) {
+      busy(`Loading photos… ${i + 1} of ${phE.length}`, i / phE.length);
+      const e = phE[i]; const id = e.name.slice(7); const blob = await e.blob(mimeOf(id));
+      const info = (meta.photos || []).find(p => p.id === id) || {};
+      const rec = {id, name: info.name || id, blob, thumb: await makeThumb(blob), size: blob.size, added: info.added || Date.now()};
+      await photoPut(rec); S.photos.set(id, rec); added[id] = 1;
+    }
+    await kvSet('ged', text);
+    S.gedMeta = meta.gedMeta || {name: 'tree.ged', date: Date.now()}; await kvSet('gedMeta', S.gedMeta);
+    S.links = meta.links && meta.links.people ? meta.links : {people: {}, profile: {}}; await saveLinks();
+    S.home = meta.home || null; await kvSet('home', S.home);
+    S.tree = buildTree(parseLines(text));
+    $('#brandName').textContent = S.tree.treeName || 'Family Tree';
+    busy(false); requestPersist();
+    toast(`Opened backup: ${S.tree.people.size.toLocaleString()} people, ${S.photos.size} photos.`);
+    location.hash = S.home ? '#/tree/' + encodeURIComponent(S.home) : '#/people'; render();
+  } catch (e) { busy(false); alert('Couldn’t open that backup. ' + e.message); }
+}
+async function requestPersist() { try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {} }
+
+/* ---------------- Events ---------------- */
+let pendingPersonPhotos = null;
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-act],[data-go],[data-open],[data-photo],[data-unlink],[data-link],[data-profile]');
+  if (!t) return;
+  if (t.dataset.go) { const mode = location.hash.endsWith('/desc') ? '/desc' : ''; location.hash = '#/tree/' + encodeURIComponent(t.dataset.go) + mode; return; }
+  if (t.dataset.open) { location.hash = '#/person/' + encodeURIComponent(t.dataset.open); return; }
+  if (t.dataset.photo) { openPhoto(t.dataset.photo, t.dataset.ctx); return; }
+  const lb = $('#lb');
+  if (t.dataset.unlink && lb) {
+    const id = lb.dataset.id; S.links.people[id] = (S.links.people[id] || []).filter(x => x !== t.dataset.unlink);
+    if (S.links.profile[t.dataset.unlink] === id) delete S.links.profile[t.dataset.unlink];
+    await saveLinks(); renderPhotoPanel(); return;
+  }
+  if (t.dataset.link && lb) { linkPhoto(lb.dataset.id, t.dataset.link); await saveLinks(); renderPhotoPanel(); toast('Linked.'); return; }
+  if (t.dataset.profile && lb) { S.links.profile[t.dataset.profile] = lb.dataset.id; await saveLinks(); renderPhotoPanel(); toast('Profile photo set.'); return; }
+  switch (t.dataset.act) {
+    case 'importGed': pickFile('#inGed'); break;
+    case 'importPhotos': pickFile('#inPhotos'); break;
+    case 'importFolder': pickFile('#inFolder'); break;
+    case 'importZip': pickFile('#inZip'); break;
+    case 'importBackup': pickFile('#inBackup'); break;
+    case 'addPersonPhotos': pendingPersonPhotos = t.dataset.id; pickFile('#inPersonPhotos'); break;
+    case 'sample': busy('Loading sample…'); await tick(); await setGed($('#sampleGed').textContent.trim(), 'sample.ged (made-up people)'); S.home = 'I1'; await kvSet('home', 'I1'); busy(false); location.hash = '#/tree/I1'; render(); toast('Sample tree loaded. Remove it from the Data tab when you’re done.'); break;
+    case 'setHome': S.home = t.dataset.id; await kvSet('home', S.home); toast('Home person set.'); render(); break;
+    case 'makeBackup': makeBackup(); break;
+    case 'downloadBackup': downloadBackup(); break;
+    case 'shareBackup': shareBackup(); break;
+    case 'persist': await requestPersist(); render(); break;
+    case 'rematch': { const r = autoMatch(); await saveLinks(); toast(r.matched ? `Linked ${r.matched} more photos.` : 'No new matches by name.'); render(); break; }
+    case 'clear':
+      if (confirm('Remove the tree and all photos from this device? Backups you saved are not affected.')) {
+        await clearAll(); for (const u of S.urls.values()) URL.revokeObjectURL(u); S.urls.clear();
+        Object.assign(S, {tree: null, gedMeta: null, photos: new Map(), links: {people: {}, profile: {}}, home: null, backupBlob: null});
+        $('#brandName').textContent = 'Family Tree'; location.hash = '#/people'; render();
+      }
+      break;
+    case 'closePhoto': closePhoto(); if (t.tagName !== 'A') render(); break;
+    case 'deletePhoto':
+      if (lb && confirm('Delete this photo from this device?')) {
+        const id = lb.dataset.id; await photoDel(id); S.photos.delete(id); delete S.links.people[id];
+        for (const [k, v] of Object.entries(S.links.profile)) if (v === id) delete S.links.profile[k];
+        const u = S.urls.get('t:' + id); if (u) { URL.revokeObjectURL(u); S.urls.delete('t:' + id); }
+        await saveLinks(); closePhoto(); render();
+      }
+      break;
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#lb')) { closePhoto(); render(); } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.query = e.target.value; renderPeopleList(); } });
+$('#inGed').addEventListener('change', e => { const f = e.target.files[0]; if (f) importGed(f); });
+$('#inBackup').addEventListener('change', e => { const f = e.target.files[0]; if (f) restoreBackup(f); });
+$('#inZip').addEventListener('change', e => { const f = e.target.files[0]; if (f) importZipPhotos(f); });
+const filesToItems = list => [...list].map(f => ({name: f.name, getBlob: async () => f}));
+$('#inPhotos').addEventListener('change', e => addPhotos(filesToItems(e.target.files)));
+$('#inFolder').addEventListener('change', e => addPhotos(filesToItems(e.target.files)));
+$('#inPersonPhotos').addEventListener('change', e => { const id = pendingPersonPhotos; pendingPersonPhotos = null; addPhotos(filesToItems(e.target.files), id); });
+// Drag and drop on computers
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault(); const fs = [...(e.dataTransfer && e.dataTransfer.files || [])]; if (!fs.length) return;
+  const ged = fs.find(f => /\.ged$/i.test(f.name)); const zip = fs.find(f => /\.zip$/i.test(f.name));
+  if (ged) importGed(ged); else if (zip) importZipPhotos(zip); else addPhotos(filesToItems(fs));
+});
+
+/* ---------------- Router ---------------- */
+let renderSeq = 0;
+async function render() {
+  const seq = ++renderSeq;
+  const h = location.hash.replace(/^#\/?/, '') || 'people';
+  const [view, a, b] = h.split('/').map(decodeURIComponent);
+  let html;
+  if (view === 'person') html = viewPerson(a);
+  else if (view === 'tree') html = viewTree(a, b);
+  else if (view === 'photos') html = viewPhotos(a);
+  else if (view === 'data') html = await viewData();
+  else html = viewPeople();
+  if (seq !== renderSeq) return;
+  const app = $('#app'); app.innerHTML = html;
+  if (view !== 'people') window.scrollTo(0, 0);
+}
+matchMedia('(max-width:600px)').addEventListener('change', () => { if (/^#\/tree/.test(location.hash) || !location.hash) render(); });
+window.addEventListener('hashchange', () => { closePhoto(); render(); });
+
+(async function start() {
+  try { await loadState(); }
+  catch (e) { $('#app').innerHTML = `<div class="card"><h1>Storage isn’t available</h1><p>This browser blocked storage (a private window can do this). Open the app in a normal window. ${esc(e.message || '')}</p></div>`; return; }
+  render();
+  const okSW = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (okSW) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
